@@ -57,7 +57,7 @@ gunzip openwrt-25.12.7-x86-64-generic-squashfs-combined-efi.img.gz
 sudo dd if=openwrt-25.12.7-x86-64-generic-squashfs-combined-efi.img of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 
-- 默认 LAN 为 `br-lan`（静态地址 `192.168.1.1`），首次登录 `http://192.168.1.1`，用户名 `root`、**密码为空** —— 登录后请立即在「系统 → 管理权」设置密码。
+- 默认 LAN 为 `br-lan`（静态地址 **`192.168.1.2`**，由 `files/etc/uci-defaults/96-3215u-default-ip` 在首次启动写入），首次登录 `http://192.168.1.2`，用户名 `root`、**密码为空** —— 登录后请立即在「系统 → 管理权」设置密码。
 - 首启后默认主题应为 MaoFan；若仍显示 Bootstrap，执行 `uci set luci.main.mediaurlbase='/luci-static/maofan' && uci commit luci && /etc/init.d/rpcd restart`。
 - 验证优化项：`sysctl net.ipv4.tcp_congestion_control net.core.default_qdisc net.core.rps_sock_flow_entries`、`cat /sys/class/net/eth0/queues/rx-0/rps_cpus`、`uci show firewall.@defaults[0] | grep flow`。
 - Nikki 首次使用需在「服务 → Nikki」导入订阅/配置后启用；mihomo 本体位于 `/usr/libexec/mihomo`（`/usr/bin/mihomo` 为其链接）。

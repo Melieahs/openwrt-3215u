@@ -1,0 +1,9 @@
+#!/bin/sh
+# Set the default LAN address to 192.168.1.2 on first boot.
+
+if uci -q get network.lan >/dev/null 2>&1; then
+	uci -q set network.lan.ipaddr='192.168.1.2'
+	uci commit network
+fi
+
+exit 0
