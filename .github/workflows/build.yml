@@ -85,11 +85,17 @@ jobs:
           cp ../configs/3215u.config .config
           make defconfig
 
+          # Always keep the generated config for inspection / failure artifacts
+          cp .config ../config.full.txt
+          ./scripts/diffconfig.sh > ../config.diffconfig.txt 2>/dev/null || cp .config ../config.diffconfig.txt
+
           missing=0
           for sym in \
             CONFIG_TARGET_x86=y \
             CONFIG_TARGET_x86_64=y \
-            CONFIG_TARGET_x86_64_Generic=y \
+            CONFIG_TARGET_x86_64_DEVICE_generic=y \
+            CONFIG_DEVEL=y \
+            CONFIG_TARGET_OPTIONS=y \
             CONFIG_PACKAGE_luci-ssl=y \
             CONFIG_LUCI_LANG_zh_Hans=y \
             CONFIG_PACKAGE_luci-i18n-base-zh-cn=y \
@@ -113,8 +119,6 @@ jobs:
           grep -qxF 'CONFIG_TARGET_OPTIMIZATION="-O2 -pipe -march=broadwell"' .config \
             || { echo "::error::TARGET_OPTIMIZATION was not kept"; missing=1; }
           [ "${missing}" = 0 ]
-
-          ./scripts/diffconfig.sh > ../config.diffconfig.txt 2>/dev/null || cp .config ../config.diffconfig.txt
           grep -E 'TARGET_OPTIMIZATION|TARGET_ROOTFS_PARTSIZE|TARGET_KERNEL_PARTSIZE' .config
 
       - name: Cache OpenWrt downloads
@@ -174,7 +178,7 @@ jobs:
           path: |
             build.log
             config.diffconfig.txt
-            openwrt/.config
+            config.full.txt
           if-no-files-found: ignore
           retention-days: 7
 
