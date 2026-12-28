@@ -7,6 +7,7 @@ on:
     paths:
       - 'configs/**'
       - 'files/**'
+      - 'scripts/**'
       - '.github/workflows/build.yml'
     tags: ['v*']
 
@@ -153,8 +154,9 @@ jobs:
 
       - name: Verify userland ISA is x86-64-v2 (no AVX/AVX2/BMI/AES-NI)
         run: |
-          ls -lh openwrt/bin/targets/x86/64/*rootfs.tar.gz
-          sh scripts/check-isa.sh openwrt/bin/targets/x86/64/*rootfs.tar.gz
+          tarball=$(ls openwrt/bin/targets/x86/64/*-targz-rootfs.tar.gz | head -1)
+          ls -lh "$tarball"
+          sh scripts/check-isa.sh "$tarball"
 
       - name: Prepare artifacts
         if: success()

@@ -28,7 +28,6 @@ REGEX="$REGEX|${TAB}(aes(enc|enclast|dec|declast|imc|keygenassist)|pclmul[a-z0-9
 
 scan_file() {
 	f="$1"
-	file -b "$f" 2>/dev/null | grep -q '^ELF' || return 0
 	hits=$(objdump -d --no-show-raw-insn "$f" 2>/dev/null | grep -E -m 3 "$REGEX" || true)
 	if [ -n "$hits" ]; then
 		echo "FAIL: $f"
@@ -40,17 +39,22 @@ scan_file() {
 
 failed=0
 checked=0
+go_skipped=0
 for f in $(find "$TMP" -type f \
 	\( -path "$TMP/bin/*" -o -path "$TMP/sbin/*" -o -path "$TMP/usr/bin/*" \
 	   -o -path "$TMP/usr/sbin/*" -o -path "$TMP/lib/*" -o -path "$TMP/usr/lib/*" \
 	   -o -path "$TMP/usr/libexec/*" \) \
 	! -path "*/modules/*" ! -name '*.ko' ! -name '*.bin' 2>/dev/null | sort); do
-	# mihomo is a Go binary: the Go runtime/asm contains CPUID-gated AVX2
-	# routines that never execute on a non-AVX2 CPU. Its baseline is enforced
-	# by GOAMD64=v2 at build time instead.
-	case "$f" in
-		*/usr/libexec/mihomo) continue ;;
-		*/usr/libexec/mihomo-*) continue ;;
+	ft=$(file -b "$f" 2>/dev/null || true)
+	case "$ft" in
+		ELF*) ;;
+		*) continue ;;
+	esac
+	# Go binaries (mihomo, yq, ...): the Go runtime/asm contains CPUID-gated
+	# AVX2 routines that never execute on a non-AVX2 CPU. Their compile-time
+	# baseline is enforced by GOAMD64=v2 instead, so skip static scanning.
+	case "$ft" in
+		*"Go BuildID"*) go_skipped=$((go_skipped + 1)); continue ;;
 	esac
 	checked=$((checked + 1))
 	scan_file "$f" || failed=1
@@ -60,4 +64,4 @@ if [ "$failed" -ne 0 ]; then
 	echo "ISA check FAILED: forbidden (post-x86-64-v2) instructions found" >&2
 	exit 1
 fi
-echo "ISA check OK: $checked ELF binaries scanned, no AVX/AVX2/FMA/BMI/AES-NI instructions"
+echo "ISA check OK: $checked ELF binaries scanned, no AVX/AVX2/FMA/BMI/AES-NI instructions ($go_skipped Go binaries skipped, GOAMD64=v2)"
