@@ -22,15 +22,18 @@ Celeron 3215U 是 **Broadwell-U 的削减版**（14nm，2 核 2 线程，1.7GHz 
 
 1. **编译器定向优化**：`CONFIG_TARGET_OPTIMIZATION="-O2 -pipe -march=x86-64-v2 -mtune=broadwell"`（OpenWrt 默认是 `-Os -pipe -funit-at-a-time`）。
    - `-march=x86-64-v2` 是 3215U 实际支持的最高 ISA 等级（SSE4.2 + POPCNT + CMPXCHG16B + LAHF/SAHF），musl 及所有目标侧 C/C++ 包都会按此生成代码；`-mtune=broadwell` 只调整调度/代价模型，**不会启用任何新指令**。
-   - `-O2` 换速度而非 `-Os` 省体积（x86 磁盘充足）。
+   - `-O2` 相对于默认的 `-Os` 是速度优先的取舍，代码体积和内存占用会略增；编译优化等级不等于网络性能提升，也不能保证在所有场景更快。如追求更小体积/内存，可把 `CONFIG_TARGET_OPTIMIZATION` 改回 `"-Os -pipe -march=x86-64-v2 -mtune=broadwell"`，并对比实际代理吞吐、CPU 占用、延迟和内存后再定。
    - > ⚠️ 切勿改成 `-march=broadwell` 或 `-march=haswell`：那会启用 AVX/AVX2/BMI/FMA/AES 等 3215U 没有的指令，固件可能在早期启动或运行中触发 Illegal Instruction（SIGILL）。不要使用 `-march=native`（在支持 AVX2 的构建机上编译同样会出问题）。
    - 由于 ISA 门槛是 x86-64-v2，固件也可运行在 2008 年后的 SSE4.2 级 x86-64 CPU 上（上机前仍建议确认具体 CPU 支持 SSE4.2）。
    - mihomo 等 Go 组件通过 `GOAMD64=v2`（要求与本机一致的 x86-64-v2 特性集，Go 默认是 v1）编译。
 2. **BBR + fq 拥塞控制**（`kmod-tcp-bbr` + `kmod-sched`）：`net.core.default_qdisc=fq`、`net.ipv4.tcp_congestion_control=bbr`，代理大流量下丢包恢复与吞吐更好。
-3. **防火墙软件流分载**（`kmod-nft-offload`）：首次启动自动打开 firewall4 的 `flow_offloading`（`flow_offloading_hw=0`）。直连的 LAN↔WAN 转发走 fast path，CPU 留给 Nikki/mihomo；被 Nikki 在 prerouting 接管的代理流量不受影响。
-4. **RPS/RFS 双核分流**：3215U 只有 2 个物理核，常见单队列网卡（r8169/e1000e）的收包软中断只落在一个核上。`files/usr/libexec/3215u-rps.sh` 在启动时（`/etc/rc.local`）和网卡热插拔时（`/etc/hotplug.d/net/98-3215u-rps`）为物理网卡队列写入 `rps_cpus=3`、`rps_flow_cnt=4096`，配合 `net.core.rps_sock_flow_entries=32768`。
+3. **防火墙软件流分载**（`kmod-nft-offload`）：首次启动自动打开 firewall4 的 `flow_offloading`（`flow_offloading_hw=0`）。普通 LAN↔WAN 转发流量可走软件 flow offloading 快速路径以节省 CPU；被 Nikki 接管的本机代理流量（TProxy/Redirect）通常不进入该转发快速路径，但是否完全兼容仍取决于 Nikki 的 nftables 规则、流量接管方式与防火墙规则优先级，应以实际规则和流量测试确认。如有异常可执行 `uci set firewall.@defaults[0].flow_offloading='0' && uci commit firewall && /etc/init.d/firewall restart` 关闭。
+4. **RPS/RFS 双核分流（可调项，默认启用）**：3215U 只有 2 个低频物理核，常见单队列网卡（r8169/e1000e）的收包软中断默认只落在一个核上。`files/usr/libexec/3215u-rps.sh` 在启动时（`/etc/rc.local`）和网卡热插拔时（`/etc/hotplug.d/net/98-3215u-rps`）为物理网卡队列写入 `rps_cpus=3`、`rps_flow_cnt=4096`，配合 `net.core.rps_sock_flow_entries=32768`。这只是合理起点而非最优保证：RPS 会带来跨核中断与缓存开销，单队列网卡上未必有收益，建议实测对比「不启用 RPS / `rps_cpus=3` / 不同网卡队列配置」的吞吐、CPU 占用与延迟。临时关闭可对每个网卡队列执行 `echo 0 > /sys/class/net/<iface>/queues/rx-0/rps_cpus`（或删除 `/etc/hotplug.d/net/98-3215u-rps` 并去掉 `/etc/rc.local` 中的调用后重启）。
 5. **网络栈参数**（`/etc/sysctl.d/99-3215u-net.conf`）：16MB socket 缓冲上限、`netdev_max_backlog=16384`、`somaxconn=4096`、客户端 TCP Fast Open、关闭空闲后慢启动、PMTU 探测。
-6. **内核自带硬件能力**（x86/64 默认配置已开启，无需额外模块）：`X86_INTEL_PSTATE=y` + `INTEL_IDLE=y`（通过 EIST 动态调频；3215U 无 HWP/Speed Shift）、`SENSORS_CORETEMP=y`（maofan 仪表盘读取 CPU 温度）、`CONFIG_HW_RANDOM_INTEL=y`、`SATA_AHCI` / `NVME` / `SDHCI_ACPI` 内置。
+6. **内核自带硬件能力**（x86/64 默认配置已开启，无需额外模块）：
+   - `X86_INTEL_PSTATE=y`：Intel P-State 驱动，管理支持的 P-State 并通过 EIST 实现动态性能调节。3215U 不支持 HWP（Speed Shift），因此走的是非 HWP 模式（由内核驱动自行选择 P-State），不是硬件自主 P-State 控制。
+   - `INTEL_IDLE=y`：Intel CPU 空闲状态驱动，负责 C-State 等待机状态管理（与 EIST 调频无关）。
+   - `SENSORS_CORETEMP=y`（maofan 仪表盘读取 CPU 温度）、`CONFIG_HW_RANDOM_INTEL=y`、`SATA_AHCI` / `NVME` / `SDHCI_ACPI` 内置。
    - 说明：内核配置里的 `CONFIG_CRYPTO_AES_NI_INTEL=y` 等并不代表 3215U 能用 AES-NI——内核按 CPUID 在运行时选择实现，3215U 会自动走通用软件实现。
 
 内核本身保持 OpenWrt 官方 6.12 配置（不加 `PREEMPT`/`HZ` 等侵入性改动；`TARGET_OPTIMIZATION` 也不作用于内核，内核按其默认 x86-64 基线编译），以稳定性优先。
