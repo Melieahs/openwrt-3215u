@@ -3,6 +3,8 @@
 
 if uci -q get network.lan >/dev/null 2>&1; then
 	uci -q set network.lan.ipaddr='192.168.1.2'
+	# 25.12 x86 default network config has no netmask -> static proto would be /32
+	uci -q set network.lan.netmask='255.255.255.0'
 	uci commit network
 fi
 
