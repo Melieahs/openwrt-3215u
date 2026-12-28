@@ -16,17 +16,24 @@
 
 ## 针对 Celeron 3215U 的优化
 
-Celeron 3215U 是 Broadwell-U（第 5 代，14nm，2 核 2 线程，1.7GHz，15W，支持 x86-64-v3 / AES-NI / VT-x / HWP）。
+Celeron 3215U 是 **Broadwell-U 的削减版**（14nm，2 核 2 线程，1.7GHz 无睿频，2MB L3，15W，BGA-1168）。它虽然属于 Broadwell 一代，但指令集只到 **SSE4.1 / SSE4.2**（连同 SSE3 / SSSE3 / POPCNT，即 x86-64-v2 水平）：
+**不支持 AVX、AVX2、FMA、BMI1/BMI2、AES-NI，也不支持 HWP（Speed Shift）/ Turbo Boost**（支持 VT-x、VT-d）。
+（依据：Intel ARK 规格页仅列出 SSE4.1/SSE4.2；Wikipedia「List of Intel Celeron processors」Broadwell-U 一节列出的全系支持项为 MMX、SSE–SSE4.2、EIST、Intel 64、XD、VT-x、VT-d、Smart Cache。）
 
-1. **编译器定向优化**：`CONFIG_TARGET_OPTIMIZATION="-O2 -pipe -march=broadwell"`（默认是 `-Os -pipe`）。musl 与全部目标侧 C/C++ 包启用 AVX2 / BMI1+2 / FMA / MOVBE / LZCNT，对压缩、TLS、DNS、nftables 等有实际收益；x86 磁盘充足，用 `-O2` 换速度而非 `-Os` 省体积。
-   > ⚠️ 固件只能在 **Broadwell（2014 年，第 5 代 Core）及更新的 Intel CPU** 上启动，不能用于更老的 CPU 或部分虚拟机默认 CPU 型号。
+1. **编译器定向优化**：`CONFIG_TARGET_OPTIMIZATION="-O2 -pipe -march=x86-64-v2 -mtune=broadwell"`（OpenWrt 默认是 `-Os -pipe -funit-at-a-time`）。
+   - `-march=x86-64-v2` 是 3215U 实际支持的最高 ISA 等级（SSE4.2 + POPCNT + CMPXCHG16B + LAHF/SAHF），musl 及所有目标侧 C/C++ 包都会按此生成代码；`-mtune=broadwell` 只调整调度/代价模型，**不会启用任何新指令**。
+   - `-O2` 换速度而非 `-Os` 省体积（x86 磁盘充足）。
+   - > ⚠️ 切勿改成 `-march=broadwell` 或 `-march=haswell`：那会启用 AVX/AVX2/BMI/FMA/AES 等 3215U 没有的指令，固件可能在早期启动或运行中触发 Illegal Instruction（SIGILL）。不要使用 `-march=native`（在支持 AVX2 的构建机上编译同样会出问题）。
+   - 由于 ISA 门槛是 x86-64-v2，固件也可运行在 2008 年后的 SSE4.2 级 x86-64 CPU 上（上机前仍建议确认具体 CPU 支持 SSE4.2）。
+   - mihomo 等 Go 组件通过 `GOAMD64=v2`（要求与本机一致的 x86-64-v2 特性集，Go 默认是 v1）编译。
 2. **BBR + fq 拥塞控制**（`kmod-tcp-bbr` + `kmod-sched`）：`net.core.default_qdisc=fq`、`net.ipv4.tcp_congestion_control=bbr`，代理大流量下丢包恢复与吞吐更好。
 3. **防火墙软件流分载**（`kmod-nft-offload`）：首次启动自动打开 firewall4 的 `flow_offloading`（`flow_offloading_hw=0`）。直连的 LAN↔WAN 转发走 fast path，CPU 留给 Nikki/mihomo；被 Nikki 在 prerouting 接管的代理流量不受影响。
 4. **RPS/RFS 双核分流**：3215U 只有 2 个物理核，常见单队列网卡（r8169/e1000e）的收包软中断只落在一个核上。`files/usr/libexec/3215u-rps.sh` 在启动时（`/etc/rc.local`）和网卡热插拔时（`/etc/hotplug.d/net/98-3215u-rps`）为物理网卡队列写入 `rps_cpus=3`、`rps_flow_cnt=4096`，配合 `net.core.rps_sock_flow_entries=32768`。
 5. **网络栈参数**（`/etc/sysctl.d/99-3215u-net.conf`）：16MB socket 缓冲上限、`netdev_max_backlog=16384`、`somaxconn=4096`、客户端 TCP Fast Open、关闭空闲后慢启动、PMTU 探测。
-6. **内核自带硬件能力**（x86/64 默认配置已开启，无需额外模块）：`CONFIG_CRYPTO_AES_NI_INTEL=y`（AES-NI）、`X86_INTEL_PSTATE=y` + `INTEL_IDLE=y`（HWP 动态调频，默认策略兼顾省电与响应）、`CONFIG_HW_RANDOM_INTEL=y`、`SENSORS_CORETEMP=y`（maofan 仪表盘读取 CPU 温度）、`SATA_AHCI` / `NVME` / `SDHCI_ACPI` 内置。
+6. **内核自带硬件能力**（x86/64 默认配置已开启，无需额外模块）：`X86_INTEL_PSTATE=y` + `INTEL_IDLE=y`（通过 EIST 动态调频；3215U 无 HWP/Speed Shift）、`SENSORS_CORETEMP=y`（maofan 仪表盘读取 CPU 温度）、`CONFIG_HW_RANDOM_INTEL=y`、`SATA_AHCI` / `NVME` / `SDHCI_ACPI` 内置。
+   - 说明：内核配置里的 `CONFIG_CRYPTO_AES_NI_INTEL=y` 等并不代表 3215U 能用 AES-NI——内核按 CPUID 在运行时选择实现，3215U 会自动走通用软件实现。
 
-内核本身保持 OpenWrt 官方 6.12 配置（不加 `PREEMPT`/`HZ` 等侵入性改动），以稳定性优先。
+内核本身保持 OpenWrt 官方 6.12 配置（不加 `PREEMPT`/`HZ` 等侵入性改动；`TARGET_OPTIMIZATION` 也不作用于内核，内核按其默认 x86-64 基线编译），以稳定性优先。
 
 ## 分区与镜像
 
@@ -41,7 +48,8 @@ Celeron 3215U 是 Broadwell-U（第 5 代，14nm，2 核 2 线程，1.7GHz，15W
 
 - **自动触发**：推送到 `main`（改动 `configs/`、`files/` 或 workflow）即编译；手动在 Actions 页 `workflow_dispatch`；推送 `v*` tag 会额外创建 GitHub Release 并附带固件。
 - **耗时**：首次约 60–120 分钟（ubuntu-24.04 4 核 runner），`dl/` 与 ccache 有 Actions 缓存，后续增量更快。
-- 失败时会上传 `build.log`、`.config`、`config.diffconfig.txt` 作为 artifact 便于排查。
+- 失败时会上传 `build.log`、`config.diffconfig.txt`、`config.full.txt` 作为 artifact 便于排查。
+- 构建末尾会自动运行 `scripts/check-isa.sh`：解包 `rootfs.tar.gz` 并用 `objdump` 反汇编全部用户态 ELF，确认不含 AVX/AVX2/FMA/BMI/AES-NI 等 3215U 不支持的指令（mihomo 为 Go 二进制，含运行期 CPUID 门控的 AVX2 例程，单独依靠 `GOAMD64=v2` 约束基线，不参与静态扫描）。检查不通过则构建失败、不会产出固件。
 
 ### 修改配置
 

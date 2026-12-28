@@ -24,6 +24,8 @@ env:
   MAOFAN_TAG: v1.3.4
   CCACHE_MAXSIZE: 3G
   CCACHE_COMPILERCHECK: content
+  # mihomo (Go) target ISA: x86-64-v2, the highest level Celeron 3215U supports
+  GOAMD64: v2
 
 jobs:
   build:
@@ -116,7 +118,7 @@ jobs:
             CONFIG_PACKAGE_kmod-fs-ntfs3=y; do
             grep -qx "${sym}" .config || { echo "::error::missing config symbol: ${sym}"; missing=1; }
           done
-          grep -qxF 'CONFIG_TARGET_OPTIMIZATION="-O2 -pipe -march=broadwell"' .config \
+          grep -qxF 'CONFIG_TARGET_OPTIMIZATION="-O2 -pipe -march=x86-64-v2 -mtune=broadwell"' .config \
             || { echo "::error::TARGET_OPTIMIZATION was not kept"; missing=1; }
           [ "${missing}" = 0 ]
           grep -E 'TARGET_OPTIMIZATION|TARGET_ROOTFS_PARTSIZE|TARGET_KERNEL_PARTSIZE' .config
@@ -148,6 +150,11 @@ jobs:
           cd openwrt
           make -j"$(nproc)" 2>&1 | tee ../build.log
           ccache -s || true
+
+      - name: Verify userland ISA is x86-64-v2 (no AVX/AVX2/BMI/AES-NI)
+        run: |
+          ls -lh openwrt/bin/targets/x86/64/*rootfs.tar.gz
+          sh scripts/check-isa.sh openwrt/bin/targets/x86/64/*rootfs.tar.gz
 
       - name: Prepare artifacts
         if: success()
