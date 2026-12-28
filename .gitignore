@@ -1,0 +1,7 @@
+openwrt/
+artifacts/
+build.log
+config.diffconfig.txt
+.obj/
+*.log
+.DS_Store

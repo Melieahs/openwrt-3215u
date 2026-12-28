@@ -1,0 +1,8 @@
+#!/bin/sh
+# Put your custom commands here that should be executed once
+# the system init finished. By default this file does nothing.
+
+# Celeron 3215U tuning: apply RPS/RFS to NICs that were already probed at boot
+/usr/libexec/3215u-rps.sh
+
+exit 0

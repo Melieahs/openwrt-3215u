@@ -1,0 +1,12 @@
+#!/bin/sh
+# Make MaoFan the default LuCI theme on first boot.
+# luci-theme-maofan only registers itself (30-luci-theme-maofan); activation is
+# explicit by design, so we set mediaurlbase after the package defaults ran.
+
+if [ -d /www/luci-static/maofan ]; then
+	uci -q set luci.themes.Maofan='/luci-static/maofan'
+	uci -q set luci.main.mediaurlbase='/luci-static/maofan'
+	uci commit luci
+fi
+
+exit 0

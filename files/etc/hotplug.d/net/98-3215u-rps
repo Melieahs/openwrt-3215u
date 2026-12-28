@@ -1,0 +1,5 @@
+#!/bin/sh
+[ "$ACTION" = add ] || exit 0
+[ -n "$INTERFACE" ] || exit 0
+/usr/libexec/3215u-rps.sh "$INTERFACE"
+exit 0
