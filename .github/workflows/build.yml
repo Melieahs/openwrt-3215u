@@ -70,6 +70,12 @@ jobs:
           git clone --depth 1 --branch "${MAOFAN_TAG}" https://github.com/huladabang/luci-theme-maofan.git /tmp/maofan
           mkdir -p openwrt/package/maofan
           cp -r /tmp/maofan/packages/. openwrt/package/maofan/
+          # Fix: bootstrap.css `a:focus { outline: thin dotted }` leaves a dotted
+          # focus ring on menu items after mouse clicks; keep it for keyboard
+          # navigation only via :focus-visible.
+          sed -i 's/^a:focus {$/a:focus-visible {/' \
+            openwrt/package/maofan/luci-theme-maofan/htdocs/luci-static/maofan/bootstrap.css
+          grep -n '^a:focus' openwrt/package/maofan/luci-theme-maofan/htdocs/luci-static/maofan/bootstrap.css
           ls openwrt/package/maofan
 
       - name: Apply custom files (default theme, tuning, RPS)
