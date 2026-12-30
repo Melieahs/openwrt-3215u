@@ -7,7 +7,7 @@
 | 组件 | 说明 |
 | --- | --- |
 | `luci-ssl` + `luci-i18n-base-zh-cn` | LuCI（HTTPS / mbedtls）+ 简体中文 |
-| `luci-theme-maofan` `luci-app-maofan` `maofan-data` `maofan-stun` | [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan) v1.3.4 主题与家庭网络仪表盘，**首次启动即设为默认主题**；构建时打了小补丁：`bootstrap.css` 的 `a:focus { outline: thin dotted }` 改为 `a:focus-visible`，避免鼠标点击菜单后残留虚线焦点框（键盘导航仍保留） |
+| `luci-theme-maofan` `luci-app-maofan` `maofan-data` `maofan-stun` | [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan) v1.3.6 主题与家庭网络仪表盘，**首次启动即设为默认主题**；构建时打了小补丁：`bootstrap.css` 的 `a:focus { outline: thin dotted }` 改为 `a:focus-visible`，避免鼠标点击菜单后残留虚线焦点框（键盘导航仍保留） |
 | `nlbwmon` | maofan 仪表盘推荐，提供月度流量统计（未装时走 conntrack 回退） |
 | `nikki` `luci-app-nikki` `mihomo-meta` `luci-i18n-nikki-zh-cn` | [nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki)（mihomo 透明代理），随固件编译而非预编译二进制；构建时下载 MetaCubeX `meta-rules-dat` 的 `geosite.dat` / `geoip.dat` 打进 `/etc/nikki/run/`（供 `geodata-mode: true` 的 GEOSITE/GEOIP 规则离线使用） |
 | 网络/文件系统模块 | `kmod-tcp-bbr` `kmod-sched`(fq) `kmod-nft-offload` `kmod-usb-net-rtl8152` `kmod-fs-exfat` `kmod-fs-ntfs3`；x86/64 Generic 默认已含 `r8169` `e1000e` `igb` `ixgbe` `igc` `bnx2` `tg3` `i915` 等 |

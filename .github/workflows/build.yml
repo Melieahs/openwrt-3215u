@@ -22,7 +22,7 @@ env:
   OPENWRT_VERSION: v25.12.7
   # Pinned upstream revisions for reproducible builds
   NIKKI_COMMIT: 2f47af550bc2562f103b4966f494e456b0e0b931
-  MAOFAN_TAG: v1.3.4
+  MAOFAN_TAG: v1.3.6
   CCACHE_MAXSIZE: 3G
   CCACHE_COMPILERCHECK: content
   # mihomo (Go) target ISA: x86-64-v2, the highest level Celeron 3215U supports
