@@ -121,6 +121,8 @@ jobs:
             CONFIG_TARGET_x86_64_DEVICE_generic=y \
             CONFIG_DEVEL=y \
             CONFIG_TARGET_OPTIONS=y \
+            CONFIG_IMAGEOPT=y \
+            CONFIG_VERSIONOPT=y \
             CONFIG_PACKAGE_luci-ssl=y \
             CONFIG_LUCI_LANG_zh_Hans=y \
             CONFIG_PACKAGE_luci-i18n-base-zh-cn=y \
@@ -150,6 +152,8 @@ jobs:
           done
           grep -qxF 'CONFIG_TARGET_OPTIMIZATION="-O2 -pipe -march=x86-64-v2 -mtune=broadwell"' .config \
             || { echo "::error::TARGET_OPTIMIZATION was not kept"; missing=1; }
+          grep -qxF 'CONFIG_VERSION_CODE="Melieahs-3215u-1.0"' .config \
+            || { echo "::error::VERSION_CODE was not kept"; missing=1; }
           [ "${missing}" = 0 ]
           grep -E 'TARGET_OPTIMIZATION|TARGET_ROOTFS_PARTSIZE|TARGET_KERNEL_PARTSIZE' .config
 

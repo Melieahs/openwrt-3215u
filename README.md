@@ -15,6 +15,8 @@
 
 版本固定：OpenWrt `v25.12.7`、nikki `2f47af550bc2562f103b4966f494e456b0e0b931`、maofan fork `feat/sidebar-high-contrast`（基于上游 v1.3.6 main；见 `.github/workflows/build.yml` 的 `env`）。
 
+自建版本代号：`CONFIG_VERSION_CODE="Melieahs-3215u-1.0"`（见 `configs/3215u.config`），显示为 `OpenWrt 25.12.7 Melieahs-3215u-1.0`（`/etc/openwrt_release` 的 `DISTRIB_DESCRIPTION` 与 `/etc/openwrt_version`）；后续发版只改末尾数字（1.1、1.2…）。`VERSION_NUMBER` 保持 25.12.7 以保证 apk distfeeds 有效；`DISTRIB_REVISION`/os-release `BUILD_ID` 仍为上游 git 提交标识。
+
 ## 针对 Celeron 3215U 的优化
 
 Celeron 3215U 是 **Broadwell-U 的削减版**（14nm，2 核 2 线程，1.7GHz 无睿频，2MB L3，15W，BGA-1168）。它虽然属于 Broadwell 一代，但指令集只到 **SSE4.1 / SSE4.2**（连同 SSE3 / SSSE3 / POPCNT，即 x86-64-v2 水平）：
