@@ -33,6 +33,13 @@ chmod 0755 openwrt/files/etc/uci-defaults/* \
 	openwrt/files/etc/hotplug.d/net/* \
 	openwrt/files/usr/libexec/3215u-rps.sh
 
+echo "== apply dockerman overlay (Docker menu name, clean overview, Info page)"
+DOCKERMAN_SRC=openwrt/feeds/luci/applications/luci-app-dockerman
+if [ -d build-config/dockerman ] && [ -d "$DOCKERMAN_SRC" ]; then
+	cp -r build-config/dockerman/. "$DOCKERMAN_SRC"/
+	rm -rf openwrt/build_dir/target-*/luci-app-dockerman
+fi
+
 cd openwrt
 echo "== configure"
 cp ../build-config/configs/3215u.config .config

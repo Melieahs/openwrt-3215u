@@ -85,6 +85,14 @@ jobs:
           grep -c 'mf-nav-active-bg' openwrt/package/maofan/luci-theme-maofan/htdocs/luci-static/maofan/cascade.css
           ls openwrt/package/maofan
 
+      - name: Apply dockerman tweaks (Docker menu name, clean overview, Info page)
+        run: |
+          D=openwrt/feeds/luci/applications/luci-app-dockerman
+          test -d "$D"
+          cp -r dockerman/. "$D"/
+          test -f "$D/htdocs/luci-static/resources/view/dockerman/info.js"
+          grep -n '"title": "Docker"' "$D/root/usr/share/luci/menu.d/luci-app-dockerman.json"
+
       - name: Fetch mihomo geodata (geosite.dat / geoip.dat)
         run: |
           mkdir -p openwrt/files/etc/nikki/run
