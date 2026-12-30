@@ -78,6 +78,15 @@ jobs:
           grep -n '^a:focus' openwrt/package/maofan/luci-theme-maofan/htdocs/luci-static/maofan/bootstrap.css
           ls openwrt/package/maofan
 
+      - name: Fetch mihomo geodata (geosite.dat / geoip.dat)
+        run: |
+          mkdir -p openwrt/files/etc/nikki/run
+          for f in geosite.dat geoip.dat; do
+            curl -fsSL --retry 3 -o "openwrt/files/etc/nikki/run/$f" \
+              "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/$f"
+          done
+          ls -lh openwrt/files/etc/nikki/run/
+
       - name: Apply custom files (default theme, tuning, RPS)
         run: |
           mkdir -p openwrt/files
