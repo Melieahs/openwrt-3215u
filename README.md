@@ -11,6 +11,7 @@
 | `nlbwmon` | maofan 仪表盘推荐，提供月度流量统计（未装时走 conntrack 回退） |
 | `nikki` `luci-app-nikki` `mihomo-meta` `luci-i18n-nikki-zh-cn` | [nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki)（mihomo 透明代理），随固件编译而非预编译二进制 |
 | 网络/文件系统模块 | `kmod-tcp-bbr` `kmod-sched`(fq) `kmod-nft-offload` `kmod-usb-net-rtl8152` `kmod-fs-exfat` `kmod-fs-ntfs3`；x86/64 Generic 默认已含 `r8169` `e1000e` `igb` `ixgbe` `igc` `bnx2` `tg3` `i915` 等 |
+| Docker | `docker` `dockerd` `containerd` `runc` `tini` `docker-compose` + `luci-app-dockerman`（中文），默认数据目录 `/opt/docker/` |
 
 版本固定：OpenWrt `v25.12.7`、nikki `2f47af550bc2562f103b4966f494e456b0e0b931`、maofan `v1.3.4`（见 `.github/workflows/build.yml` 的 `env`）。
 
