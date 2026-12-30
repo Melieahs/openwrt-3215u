@@ -78,7 +78,10 @@ for sym in \
 	CONFIG_PACKAGE_docker=y \
 	CONFIG_PACKAGE_docker-compose=y \
 	CONFIG_PACKAGE_block-mount=y \
-	CONFIG_PACKAGE_fdisk=y; do
+	CONFIG_PACKAGE_fdisk=y \
+	CONFIG_PACKAGE_tailscale=y \
+	CONFIG_PACKAGE_luci-app-tailscale-community=y \
+	CONFIG_PACKAGE_luci-i18n-tailscale-community-zh-cn=y; do
 	grep -qx "$sym" .config || { echo "MISSING CONFIG: $sym"; missing=1; }
 done
 grep -qxF 'CONFIG_TARGET_OPTIMIZATION="-O2 -pipe -march=x86-64-v2 -mtune=broadwell"' .config \

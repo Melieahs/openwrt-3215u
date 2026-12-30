@@ -1,0 +1,45 @@
+#!/bin/sh
+# Tailscale defaults (Melieahs-3215u):
+#  - netifd interface for tailscale0
+#  - fw4 zone "tailscale" (ACCEPT input/output/forward + masquerade)
+#  - forwarding lan -> tailscale
+#  - push route 100.64.0.0/10 via 192.168.1.2 to DHCP clients so LAN devices can
+#    reach the tailnet directly through this router
+# After a fresh flash, log in to Tailscale once (LuCI: 服务 -> Tailscale).
+
+if ! uci -q get network.tailscale >/dev/null; then
+	uci add network interface >/dev/null
+	uci rename network.@interface[-1]=tailscale
+	uci set network.tailscale.device='tailscale0'
+	uci set network.tailscale.proto='none'
+	uci commit network
+fi
+
+if ! uci -q get firewall.tailscale >/dev/null; then
+	uci add firewall zone >/dev/null
+	uci rename firewall.@zone[-1]=tailscale
+fi
+uci set firewall.tailscale.name='tailscale'
+uci set firewall.tailscale.input='ACCEPT'
+uci set firewall.tailscale.output='ACCEPT'
+uci set firewall.tailscale.forward='ACCEPT'
+uci set firewall.tailscale.masq='1'
+uci set firewall.tailscale.masq6='1'
+uci -q delete firewall.tailscale.device
+uci add_list firewall.tailscale.device='tailscale0'
+uci -q delete firewall.tailscale.network
+uci add_list firewall.tailscale.network='tailscale'
+
+if ! uci -q get firewall.lan_tailscale >/dev/null; then
+	uci add firewall forwarding >/dev/null
+	uci rename firewall.@forwarding[-1]=lan_tailscale
+	uci set firewall.lan_tailscale.src='lan'
+	uci set firewall.lan_tailscale.dest='tailscale'
+fi
+uci commit firewall
+
+uci -q get dhcp.lan.dhcp_option 2>/dev/null | grep -q '121,100.64.0.0/10,192.168.1.2' || \
+	uci add_list dhcp.lan.dhcp_option='121,100.64.0.0/10,192.168.1.2'
+uci commit dhcp
+
+exit 0
