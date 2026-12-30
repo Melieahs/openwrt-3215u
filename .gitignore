@@ -5,3 +5,5 @@ config.diffconfig.txt
 .obj/
 *.log
 .DS_Store
+backup/
+preview/
