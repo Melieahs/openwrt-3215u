@@ -43,7 +43,7 @@ Celeron 3215U 是 **Broadwell-U 的削减版**（14nm，2 核 2 线程，1.7GHz 
 
 ## 分区与镜像
 
-- rootfs 分区 **1024 MiB**（默认 104 MiB），内核引导分区 32 MiB，后续装插件空间充足。
+- rootfs 分区 **4096 MiB**（默认 104 MiB；1 GiB 对 Docker 等预置包偏小，故加大到 4 GiB），内核引导分区 32 MiB；其余空间留给 Docker 数据分区 `/dev/sda3`（见 Docker 行）。改分区大小需整盘重刷（不能 sysupgrade）。
 - 产物（`bin/targets/x86/64/`，同时打包为 Actions artifact）：
   - `*squashfs-combined-efi.img.gz` / `*ext4-combined-efi.img.gz` — **UEFI 启动**（推荐先试这个）
   - `*squashfs-combined.img.gz` / `*ext4-combined.img.gz` — Legacy BIOS 启动
