@@ -22,7 +22,10 @@ env:
   OPENWRT_VERSION: v25.12.7
   # Pinned upstream revisions for reproducible builds
   NIKKI_COMMIT: 2f47af550bc2562f103b4966f494e456b0e0b931
-  MAOFAN_TAG: v1.3.6
+  # MaoFan theme: private fork branch (upstream v1.3.6 main + local tweaks);
+  # needs repo secret MAOFAN_TOKEN to check out the private fork
+  MAOFAN_REPO: Melieahs/luci-theme-maofan
+  MAOFAN_REF: feat/sidebar-high-contrast
   CCACHE_MAXSIZE: 3G
   CCACHE_COMPILERCHECK: content
   # mihomo (Go) target ISA: x86-64-v2, the highest level Celeron 3215U supports
@@ -65,17 +68,21 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Add MaoFan theme packages
+      - name: Checkout MaoFan theme fork (${{ env.MAOFAN_REF }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.MAOFAN_REPO }}
+          ref: ${{ env.MAOFAN_REF }}
+          token: ${{ secrets.MAOFAN_TOKEN }}
+          path: maofan-theme
+
+      - name: Install MaoFan theme packages
         run: |
-          git clone --depth 1 --branch "${MAOFAN_TAG}" https://github.com/huladabang/luci-theme-maofan.git /tmp/maofan
           mkdir -p openwrt/package/maofan
-          cp -r /tmp/maofan/packages/. openwrt/package/maofan/
-          # Fix: bootstrap.css `a:focus { outline: thin dotted }` leaves a dotted
-          # focus ring on menu items after mouse clicks; keep it for keyboard
-          # navigation only via :focus-visible.
-          sed -i 's/^a:focus {$/a:focus-visible {/' \
-            openwrt/package/maofan/luci-theme-maofan/htdocs/luci-static/maofan/bootstrap.css
-          grep -n '^a:focus' openwrt/package/maofan/luci-theme-maofan/htdocs/luci-static/maofan/bootstrap.css
+          cp -r maofan-theme/packages/. openwrt/package/maofan/
+          # sanity: both local tweaks on the fork branch must be present
+          grep -n '^a:focus-visible' openwrt/package/maofan/luci-theme-maofan/htdocs/luci-static/maofan/bootstrap.css
+          grep -c 'mf-nav-active-bg' openwrt/package/maofan/luci-theme-maofan/htdocs/luci-static/maofan/cascade.css
           ls openwrt/package/maofan
 
       - name: Fetch mihomo geodata (geosite.dat / geoip.dat)
