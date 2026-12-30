@@ -1,0 +1,11 @@
+#!/bin/sh
+# The OpenWrt build system appends every feeds.conf entry to distfeeds.list;
+# our extra "nikki" feed ends up pointing at downloads.openwrt.org/.../x86_64/nikki
+# which 404s, making `apk update` fail. Drop that bogus entry on first boot.
+
+FEEDS=/etc/apk/repositories.d/distfeeds.list
+if [ -f "$FEEDS" ] && grep -q 'x86_64/nikki/packages.adb' "$FEEDS"; then
+	sed -i '\#x86_64/nikki/packages.adb#d' "$FEEDS"
+fi
+
+exit 0

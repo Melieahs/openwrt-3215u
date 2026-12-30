@@ -11,7 +11,7 @@
 | `nlbwmon` | maofan 仪表盘推荐，提供月度流量统计（未装时走 conntrack 回退） |
 | `nikki` `luci-app-nikki` `mihomo-meta` `luci-i18n-nikki-zh-cn` | [nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki)（mihomo 透明代理），随固件编译而非预编译二进制；构建时下载 MetaCubeX `meta-rules-dat` 的 `geosite.dat` / `geoip.dat` 打进 `/etc/nikki/run/`（供 `geodata-mode: true` 的 GEOSITE/GEOIP 规则离线使用） |
 | 网络/文件系统模块 | `kmod-tcp-bbr` `kmod-sched`(fq) `kmod-nft-offload` `kmod-usb-net-rtl8152` `kmod-fs-exfat` `kmod-fs-ntfs3`；x86/64 Generic 默认已含 `r8169` `e1000e` `igb` `ixgbe` `igc` `bnx2` `tg3` `i915` 等 |
-| Docker | `docker` `dockerd` `containerd` `runc` `tini` `docker-compose` + `luci-app-dockerman`（中文），默认数据目录 `/opt/docker/` |
+| Docker | `docker` `dockerd` `containerd` `runc` `tini` `docker-compose` + `luci-app-dockerman`（中文），默认数据目录 `/opt/docker/`；另含 `block-mount`（fstab 自动挂载大分区，如 `/dev/sda3` → `/opt/docker`）与 `fdisk`；首启脚本会清理构建系统生成的无效 `nikki` apk feed 行 |
 
 版本固定：OpenWrt `v25.12.7`、nikki `2f47af550bc2562f103b4966f494e456b0e0b931`、maofan fork `feat/sidebar-high-contrast`（基于上游 v1.3.6 main；见 `.github/workflows/build.yml` 的 `env`）。
 
